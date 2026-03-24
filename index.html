@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oxford English School — Report Card Generator</title>
+  <meta name="description" content="Dynamic student report card generator for Oxford English School with subject management, grading, and print-ready reports.">
+  <style>
+    /* ===== RESET ===== */
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    :root {
+      --bg: #f1f5f9;
+      --white: #ffffff;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --border-focus: #93c5fd;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-pale: #dbeafe;
+      --green: #16a34a;
+      --green-pale: #dcfce7;
+      --red: #dc2626;
+      --red-pale: #fee2e2;
+      --orange: #ea580c;
+      --text: #1e293b;
+      --text2: #475569;
+      --text3: #94a3b8;
+      --shadow: 0 1px 4px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.07);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    html { font-size:15px; scroll-behavior:smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      background: var(--white);
+      border-bottom: 2px solid var(--primary-pale);
+      padding: 18px 24px;
+      text-align: center;
+      position: sticky; top:0; z-index:100;
+      box-shadow: var(--shadow);
+    }
+    .header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.3px;
+    }
+    .header p {
+      font-size: 0.78rem;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-top: 2px;
+    }
+
+    /* ===== CONTAINER ===== */
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+    }
+
+    /* ===== CARD ===== */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--primary-pale);
+    }
+    .card-title .step {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex; align-items:center; justify-content:center;
+      font-size: 0.85rem; font-weight: 700;
+      flex-shrink:0;
+    }
+    .card-title h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ===== FORM ===== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .fg { display:flex; flex-direction:column; gap:4px; }
+    .fg.full { grid-column: 1 / -1; }
+
+    .fg label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .fg input, .fg select {
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 0.88rem;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .fg input:focus, .fg select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+      background: #fff;
+    }
+
+    .fg input::placeholder { color: var(--text3); }
+
+    .fg select option { background:#fff; }
+    .fg select optgroup { font-weight:700; color: var(--primary); }
+
+    .required { color: var(--red); font-weight:700; }
+
+    /* ===== ADD SUBJECT ROW ===== */
+    .add-subject-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .add-subject-row .fg { flex:1; min-width:180px; }
+
+    /* ===== SUBJECT LIST ===== */
+    .subject-list { margin-top:16px; }
+
+    .subject-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      animation: slideIn 0.25s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity:0; transform:translateY(-8px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    .subject-item .snum {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: var(--primary-pale);
+      color: var(--primary);
+      display: flex; align-items:center; justify-content:center;
+      font-size: 0.72rem; font-weight: 700;
+      flex-shrink:0;
+    }
+
+    .subject-item .sname {
+      flex:1;
+      font-weight:600;
+      font-size:0.9rem;
+      color: var(--text);
+    }
+
+    .subject-item .marks-inputs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .subject-item .marks-inputs input {
+      width: 64px;
+      padding: 7px 4px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 0.82rem;
+      text-align: center;
+      color: var(--text);
+      background: #fff;
+      outline:none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .subject-item .marks-inputs input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .subject-item .marks-inputs input.invalid {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(220,38,38,0.12);
+      background: #fff5f5;
+    }
+
+    .subject-item .total-display {
+      font-weight:700;
+      font-size:0.88rem;
+      color: var(--primary);
+      min-width:40px;
+      text-align:center;
+    }
+
+    .subject-item .remove-btn {
+      width:28px; height:28px;
+      border-radius:50%;
+      border: 1.5px solid var(--red-pale);
+      background:#fff;
+      color: var(--red);
+      cursor:pointer;
+      font-size:0.85rem;
+      font-weight:700;
+      display:flex; align-items:center; justify-content:center;
+      transition: all 0.15s;
+      flex-shrink:0;
+    }
+    .subject-item .remove-btn:hover {
+      background: var(--red-pale);
+      border-color: var(--red);
+    }
+
+    .marks-col-labels {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      margin-bottom: 6px;
+      padding-right: 78px;
+      flex-wrap: wrap;
+    }
+
+    .marks-col-labels span {
+      width: 64px;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .empty-msg {
+      text-align:center;
+      padding: 20px;
+      color: var(--text3);
+      font-size:0.88rem;
+    }
+
+    /* ===== GRADING SCALE ===== */
+    .grading-scale {
+    margin-top: 18px;
+    }
+
+    .grading-title {
+    background: #6a1b9a;
+    color: #fff;
+    text-align: center;
+    padding: 6px;
+    font-weight: 700;
+    border: 1px solid #6a1b9a;
+    }
+
+    .grading-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+    }
+
+    .grading-table td {
+    border: 1px solid #ccc;
+    padding: 6px;
+    }
+
+    .grading-table .grade-row {
+    background: #f3e5f5;
+    font-weight: 700;
+    }
+
+    /* ===== PRINT OVERRIDE ===== */
+    @media print {
+
+    .subject-name-cell {
+        focolor: black !important;
+    }
+
+    .grading-title {
+        background: transparent !important;
+        color: #6a1b9a !important;
+        border: 2px solid #6a1b9a !important;
+    }
+
+    .grading-table td {
+        border: 1px solid #6a1b9a !important;
+        background: transparent !important;
+        color: #000 !important;
+    }
+
+    .grading-table .grade-row {
+        background: transparent !important;
+    }
+
+    }
+    
+    /* ===== ATTENDANCE ===== */
+    .att-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:active { transform:scale(0.97); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+    .btn-green:hover { background:#15803d; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text2);
+      border: 1.5px solid var(--border);
+    }
+    .btn-outline:hover { border-color:var(--primary); color:var(--primary); }
+
+    .btn-red-outline {
+      background: #fff;
+      color: var(--red);
+      border: 1.5px solid var(--red-pale);
+    }
+    .btn-red-outline:hover { background:var(--red-pale); border-color:var(--red); }
+
+    .btn-lg { padding:12px 28px; font-size:0.92rem; }
+
+    .btn-bar {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    /* ===== REPORT SECTION ===== */
+    #report-section { display:none; }
+
+    /* ===== REPORT CARD (PRINT-READY) ===== */
+    .report-card {
+      background: #fff;
+      border: 2px solid #ccc;
+      border-radius: 4px;
+      padding: 36px 32px 50px;
+      max-width: 800px;
+      margin: 0 auto;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Report Header */
+    .rc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #1565c0;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .rc-header-text {
+      text-align: center;
+      flex: 1;
+    }
+    .rc-header .rc-marathi {
+      font-size:12px; 
+      font-weight:600; 
+      color:#444; 
+      margin-bottom:2px;
+    }
+    .rc-header .rc-school {
+      font-size: 31px;
+      font-family: 'Times New Roman', Times, serif; 
+      font-weight:800; 
+      color:#b71c1c;
+      letter-spacing:1px; 
+      margin-bottom:2px;
+    }
+    .rc-header .rc-session {
+      font-size:13px; 
+      font-weight:600; 
+      color:#555;
+    }
+    .rc-logo {
+      width: 200px;
+      height: auto;
+      object-fit: contain;
+    }
+
+    /* Report Info */
+    .rc-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 18px;
+      background: #f8fafc;
+      padding: 14px 18px;
+      border-radius: 6px;
+      border: 1px solid #e8ecf0;
+      gap: 16px;
+    }
+    .rc-info-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 24px;
+      flex: 1;
+    }
+    .rc-info-cols p {
+      font-size:13px; color:#333;
+    }
+    .rc-info-cols p b {
+      display:inline-block; min-width:110px; color:#111;
+    }
+    .rc-photo {
+      width: 90px;
+      height: 110px;
+      border: 2px solid #ccc;
+      border-radius: 4px;
+      object-fit: cover;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    /* Report Table */
+    .rc-table {
+      width:100%;
+      border-collapse:collapse;
+      margin-bottom:16px;
+      font-size:13px;
+    }
+    .rc-table th {
+      background:#2e7d32;
+      color:#fff;
+      padding:8px 6px;
+      font-size:11.5px;
+      text-transform:uppercase;
+      letter-spacing:0.3px;
+      font-weight:700;
+      border:1px solid #2e7d32;
+    }
+    .rc-table th.blue { background:#1565c0; border-color:#1565c0; }
+    .rc-table th.dark-green { background:#1b5e20; border-color:#1b5e20; }
+    .rc-table th.orange { background:#e65100; border-color:#e65100; }
+
+    .rc-table td {
+      border:1px solid #ccc;
+      padding:7px 6px;
+      text-align:center;
+    }
+    .rc-table tr:nth-child(even) td { background:#f5f9f5; }
+    .rc-table .subject-name-cell { text-align:left; font-weight:600; padding-left:10px; }
+
+    .rc-table .total-row td {
+      font-weight:700; background:#fff8e1 !important;
+    }
+
+    /* Report Attendance */
+    .rc-att-table {
+      width:100%;
+      border-collapse:collapse;
+      margin-bottom:16px;
+      font-size:13px;
+    }
+    .rc-att-table th {
+      background:#1565c0;
+      color:#fff;
+      padding:8px 6px;
+      font-size:11.5px;
+      text-transform:uppercase;
+      letter-spacing:0.3px;
+      font-weight:700;
+      border:1px solid #1565c0;
+    }
+    .rc-att-table td {
+      border:1px solid #ccc;
+      padding:7px 6px;
+      text-align:center;
+    }
+    .rc-att-table tr:nth-child(even) td { background:#f0f4fa; }
+
+    /* Report Remarks */
+    .rc-remarks {
+      margin-top:18px; font-size:14px;
+      font-weight:700; color:#0d47a1;
+    }
+
+    /* Report Signatures */
+    .rc-signatures {
+      display:flex;
+      justify-content:space-between;
+      margin-top:60px;
+      font-size:13px;
+      font-weight:700;
+      color:#333;
+    }
+    .rc-sig { text-align:center; }
+    .rc-sig .sig-line {
+      border-bottom:1px solid #555;
+      width:110px;
+      margin:0 auto 6px;
+      height:30px;
+    }
+
+    /* ===== TOAST ===== */
+    #toast-box {
+      position:fixed; top:16px; right:16px;
+      z-index:9999;
+      display:flex; flex-direction:column; gap:6px;
+      pointer-events:none;
+    }
+    .toast-msg {
+      padding:10px 18px;
+      border-radius:var(--radius-sm);
+      font-size:0.85rem; font-weight:600;
+      font-family:var(--font);
+      color:#fff;
+      pointer-events:auto;
+      animation: tIn 0.25s ease, tOut 0.25s ease 2.6s forwards;
+      box-shadow:0 3px 10px rgba(0,0,0,0.12);
+    }
+    .toast-ok { background:var(--green); }
+    .toast-err { background:var(--red); }
+    .toast-info { background:var(--primary); }
+
+    @keyframes tIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+    @keyframes tOut { from{opacity:1} to{opacity:0;transform:translateX(30px)} }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { background:#fff !important; }
+      .header, #form-section, .btn-bar, #toast-box { display:none !important; }
+      #report-section { display:block !important; }
+      .report-card { box-shadow:none !important; border: 1px; !important; padding:20px !important; }
+      .rc-school { font-size:28px !important; }
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width:640px) {
+      html { font-size:14px; }
+      .card { padding:16px; }
+      .form-grid { grid-template-columns:1fr; }
+      .add-subject-row { flex-direction:column; align-items:stretch; }
+      .subject-item { flex-wrap:wrap; }
+      .subject-item .marks-inputs { width:100%; justify-content:space-between; }
+      .subject-item .marks-inputs input { width:calc(25% - 6px); }
+      .marks-col-labels { display:none; }
+      .att-grid { grid-template-columns:1fr; }
+      .rc-info { grid-template-columns:1fr; }
+      .rc-signatures { flex-direction:column; gap:28px; align-items:center; }
+      .btn-bar { flex-direction:column; align-items:stretch; }
+      .btn { justify-content:center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>🏫 Oxford English School</h1>
+    <p>Student Report Card Generator</p>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-box"></div>
+
+  <div class="container">
+
+    <!-- ===== FORM SECTION ===== -->
+    <div id="form-section">
+
+      <!-- STEP 1: Student Information -->
+      <div class="card">
+        <div class="card-title">
+          <div class="step">1</div>
+          <h2>Student Information</h2>
+        </div>
+        <div class="form-grid">
+          <div class="fg">
+            <label>Student Name <span class="required">*</span></label>
+            <input type="text" id="inp-name" placeholder="e.g. Vinayak Sharma">
+          </div>
+          <div class="fg">
+            <label>Father's Name</label>
+            <input type="text" id="inp-father" placeholder="e.g. Rajesh Sharma">
+          </div>
+          <div class="fg">
+            <label>Mother's Name</label>
+            <input type="text" id="inp-mother" placeholder="e.g. Priya Sharma">
+          </div>
+          <div class="fg">
+            <label>Roll Number</label>
+            <input type="text" id="inp-roll" placeholder="e.g. 12">
+          </div>
+          <div class="fg">
+            <label>Admission No</label>
+            <input type="text" id="inp-adm" placeholder="e.g. 2025-001">
+          </div>
+          <div class="fg">
+            <label>Date of Birth <span class="required">*</span></label>
+            <input type="date" id="inp-dob">
+          </div>
+          <div class="fg">
+            <label>Class <span class="required">*</span></label>
+            <select id="inp-class">
+              <option value="" disabled selected>— Select Class —</option>
+              <optgroup label="Pre-Primary">
+                <option value="Nursery">Nursery - A</option>
+                <option value="Nursery">Nursery - B</option>
+                <option value="LKG">LKG - A</option>
+                <option value="Nursery">LKG - B</option>
+                <option value="Nursery">UKG - A</option>
+                <option value="UKG">UKG - B</option>
+              </optgroup>
+              <optgroup label="Primary (1–5)">
+                <option value="Class 1"> 1st - A </option>
+                <option value="Class 1"> 1st - B </option>
+                <option value="Class 2"> 2nd - A </option>
+                <option value="Class 2"> 2nd - B </option>
+                <option value="Class 3"> 3rd - A </option>
+                <option value="Class 3"> 3rd - B </option>
+                <option value="Class 4"> 4th - A </option>
+                <option value="Class 4"> 4th - B </option>
+                <option value="Class 5"> 5th - A </option>
+                <option value="Class 5"> 5th - B </option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="fg full">
+            <label>Student Photo</label>
+            <input type="file" id="inp-photo" accept="image/*">
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Add Subjects & Marks -->
+      <div class="card">
+        <div class="card-title">
+          <div class="step">2</div>
+          <h2>Subjects &amp; Marks</h2>
+        </div>
+
+        <div class="add-subject-row">
+          <div class="fg">
+            <label>Subject Name</label>
+            <input type="text" id="inp-subject-name" placeholder="e.g. English">
+          </div>
+          <button class="btn btn-primary" id="btn-add-subject" type="button">＋ Add Subject</button>
+        </div>
+
+        <div id="subject-list" class="subject-list">
+          <!-- Column labels for marks -->
+          <div class="marks-col-labels" id="marks-labels" style="display:none;">
+            <span>UT1 (20)</span>
+            <span>UT2 (20)</span>
+            <span>Term1 (50)</span>
+            <span>UT3 (20)</span>
+            <span>UT4 (20)</span>
+            <span>Term2 (50)</span>
+          </div>
+          <div id="subject-items"></div>
+          <div class="empty-msg" id="empty-subjects">No subjects added yet. Enter a subject name above and click "Add Subject".</div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Attendance -->
+      <div class="card">
+        <div class="card-title">
+          <div class="step">3</div>
+          <h2>Attendance</h2>
+        </div>
+        <div class="att-grid">
+          <div class="fg">
+            <label>Term 1 Working Days</label>
+            <input type="number" id="inp-t1days" placeholder="e.g. 120" min="0">
+          </div>
+          <div class="fg">
+            <label>Term 1 Present Days</label>
+            <input type="number" id="inp-t1present" placeholder="e.g. 115" min="0">
+          </div>
+          <div class="fg">
+            <label>Term 2 Working Days</label>
+            <input type="number" id="inp-t2days" placeholder="e.g. 120" min="0">
+          </div>
+          <div class="fg">
+            <label>Term 2 Present Days</label>
+            <input type="number" id="inp-t2present" placeholder="e.g. 110" min="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="btn-bar">
+        <button class="btn btn-green btn-lg" id="btn-generate" type="button">🎓 Generate Report Card</button>
+        <button class="btn btn-red-outline btn-lg" id="btn-reset" type="button">🔄 Reset All</button>
+      </div>
+    </div>
+
+    <!-- ===== REPORT SECTION ===== -->
+    <div id="report-section">
+      <div class="report-card" id="report-card"></div>
+      <div class="btn-bar" style="margin-top:20px;">
+        <button class="btn btn-primary btn-lg" id="btn-print" type="button">🖨️ Print Report</button>
+        <button class="btn btn-outline btn-lg" id="btn-back" type="button">✏️ Back to Edit</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function(){
+      "use strict";
+
+      /* ===== STATE ===== */
+      var subjects = []; // { id, name }
+      var subjectCounter = 0;
+
+      /* ===== DOM ===== */
+      var inpSubjectName = document.getElementById("inp-subject-name");
+      var btnAddSubject  = document.getElementById("btn-add-subject");
+      var subjectItems   = document.getElementById("subject-items");
+      var emptyMsg       = document.getElementById("empty-subjects");
+      var marksLabels    = document.getElementById("marks-labels");
+
+      var btnGenerate = document.getElementById("btn-generate");
+      var btnReset    = document.getElementById("btn-reset");
+      var btnPrint    = document.getElementById("btn-print");
+      var btnBack     = document.getElementById("btn-back");
+
+      var formSection   = document.getElementById("form-section");
+      var reportSection = document.getElementById("report-section");
+      var reportCard    = document.getElementById("report-card");
+
+      /* ===== TOAST ===== */
+      function toast(msg, type) {
+        var box = document.getElementById("toast-box");
+        var el = document.createElement("div");
+        el.className = "toast-msg toast-" + (type || "info");
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function(){ el.remove(); }, 3000);
+      }
+
+      /* ===== ADD SUBJECT ===== */
+      btnAddSubject.addEventListener("click", addSubject);
+      inpSubjectName.addEventListener("keydown", function(e){
+        if(e.key === "Enter") addSubject();
+      });
+
+      function addSubject() {
+        var name = inpSubjectName.value.trim();
+        if(!name) {
+          toast("Enter a subject name first.", "err");
+          inpSubjectName.focus();
+          return;
+        }
+        // Check duplicate
+        for(var i=0; i<subjects.length; i++){
+          if(subjects[i].name.toLowerCase() === name.toLowerCase()){
+            toast("\"" + name + "\" already exists.", "err");
+            return;
+          }
+        }
+
+        subjectCounter++;
+        var id = "subj_" + subjectCounter;
+        subjects.push({ id: id, name: name });
+        inpSubjectName.value = "";
+        renderSubjects();
+        toast("✅ " + name + " added.", "ok");
+        inpSubjectName.focus();
+      }
+
+      function removeSubject(id) {
+        subjects = subjects.filter(function(s){ return s.id !== id; });
+        renderSubjects();
+        toast("Subject removed.", "info");
+      }
+
+      function renderSubjects() {
+        subjectItems.innerHTML = "";
+        if(subjects.length === 0) {
+          emptyMsg.style.display = "block";
+          marksLabels.style.display = "none";
+          return;
+        }
+        emptyMsg.style.display = "none";
+        marksLabels.style.display = "flex";
+
+        subjects.forEach(function(subj, idx){
+          var div = document.createElement("div");
+          div.className = "subject-item";
+          div.dataset.id = subj.id;
+          div.innerHTML =
+            '<span class="snum">' + (idx+1) + '</span>' +
+            '<span class="sname">' + esc(subj.name) + '</span>' +
+            '<div class="marks-inputs">' +
+              '<input type="number" min="0" max="20" placeholder="UT1" data-id="'+subj.id+'" data-exam="ut1" title="UT1 (Max 20)">' +
+              '<input type="number" min="0" max="20" placeholder="UT2" data-id="'+subj.id+'" data-exam="ut2" title="UT2 (Max 20)">' +
+              '<input type="number" min="0" max="50" placeholder="T1" data-id="'+subj.id+'" data-exam="term1" title="Term1 (Max 50)">' +
+              '<input type="number" min="0" max="20" placeholder="UT3" data-id="'+subj.id+'" data-exam="ut3" title="UT3 (Max 20)">' +
+              '<input type="number" min="0" max="20" placeholder="UT4" data-id="'+subj.id+'" data-exam="ut4" title="UT4 (Max 20)">' +
+              '<input type="number" min="0" max="50" placeholder="T2" data-id="'+subj.id+'" data-exam="term2" title="Term2 (Max 50)">' +
+            '</div>' +
+            '<span class="total-display" data-total="'+subj.id+'">0</span>' +
+            '<button class="remove-btn" title="Remove" data-remove="'+subj.id+'">✕</button>';
+          subjectItems.appendChild(div);
+
+          // Events
+          var inputs = div.querySelectorAll("input[type='number']");
+          inputs.forEach(function(inp){
+            inp.addEventListener("input", function(){
+              validateMarksInput(inp);
+              recalcTotal(subj.id);
+            });
+          });
+
+          div.querySelector("[data-remove]").addEventListener("click", function(){
+            removeSubject(subj.id);
+          });
+        });
+      }
+
+      function validateMarksInput(inp) {
+        var max = parseInt(inp.max);
+        var val = parseInt(inp.value);
+        if(inp.value !== "" && (isNaN(val) || val < 0 || val > max)) {
+          inp.classList.add("invalid");
+        } else {
+          inp.classList.remove("invalid");
+        }
+      }
+
+      function recalcTotal(id) {
+        var inputs = subjectItems.querySelectorAll('input[data-id="'+id+'"]');
+        var total = 0;
+        inputs.forEach(function(inp){
+          var v = parseInt(inp.value) || 0;
+          total += v;
+        });
+        var cell = subjectItems.querySelector('[data-total="'+id+'"]');
+        if(cell) cell.textContent = total;
+      }
+
+      /* ===== HELPERS ===== */
+      function val(id) { return document.getElementById(id).value.trim(); }
+      function esc(s) {
+        var d=document.createElement("div");
+        d.appendChild(document.createTextNode(s||""));
+        return d.innerHTML;
+      }
+
+      function getGrade(pct) {
+        if(pct >= 91) return { g:"A+", c:"#1b5e20" };
+        if(pct >= 81) return { g:"A",  c:"#2e7d32" };
+        if(pct >= 71) return { g:"B+", c:"#33691e" };
+        if(pct >= 61) return { g:"B",  c:"#1565c0" };
+        if(pct >= 51) return { g:"C+", c:"#6a1b9a" };
+        if(pct >= 41) return { g:"C",  c:"#e65100" };
+        if(pct >= 33) return { g:"D",  c:"#bf360c" };
+        return { g:"F", c:"#b71c1c" };
+      }
+
+      function getRemarks(g) {
+        if(g==="A+") return "Outstanding Performance!";
+        if(g==="A")  return "Excellent Work!";
+        if(g==="B+") return "Very Good. Keep it up!";
+        if(g==="B")  return "Good Performance.";
+        if(g==="C+") return "Satisfactory. Can improve.";
+        if(g==="C")  return "Average. Needs more effort.";
+        if(g==="D")  return "Below Average. Must work harder.";
+        return "Fail. Needs significant improvement.";
+      }
+
+      function formatDate(dateStr) {
+        if(!dateStr) return "—";
+        var d = new Date(dateStr);
+        var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+      }
+
+      /* ===== VALIDATE ===== */
+      function validate() {
+        var errors = [];
+        if(!val("inp-name")) errors.push("Student Name is required.");
+        if(!val("inp-dob"))  errors.push("Date of Birth is required.");
+        if(!val("inp-class")) errors.push("Class is required.");
+        if(subjects.length === 0) errors.push("Add at least one subject.");
+
+        // Check marks validity
+        var hasInvalid = false;
+        var allInputs = subjectItems.querySelectorAll("input[type='number']");
+        allInputs.forEach(function(inp){
+          var max = parseInt(inp.max);
+          var v = parseInt(inp.value);
+          if(inp.value !== "" && (isNaN(v) || v<0 || v>max)) {
+            hasInvalid = true;
+            inp.classList.add("invalid");
+          }
+        });
+        if(hasInvalid) errors.push("Fix invalid marks (highlighted in red).");
+        return errors;
+      }
+
+      /* ===== GENERATE REPORT ===== */
+      btnGenerate.addEventListener("click", function(){
+        var errors = validate();
+        if(errors.length > 0) {
+          errors.forEach(function(e){ toast("⚠️ " + e, "err"); });
+          return;
+        }
+
+        var photoInput = document.getElementById("inp-photo");
+        if(photoInput.files && photoInput.files[0]) {
+          var reader = new FileReader();
+          reader.onload = function(e) {
+            buildReport(e.target.result);
+          };
+          reader.readAsDataURL(photoInput.files[0]);
+        } else {
+          buildReport(null);
+        }
+      });
+
+      function getMarks(id, exam) {
+        var inp = subjectItems.querySelector('input[data-id="'+id+'"][data-exam="'+exam+'"]');
+        return inp ? (parseInt(inp.value) || 0) : 0;
+      }
+
+      function buildReport(photoSrc) {
+        var name   = val("inp-name");
+        var father = val("inp-father");
+        var mother = val("inp-mother");
+        var roll   = val("inp-roll");
+        var adm    = val("inp-adm");
+        var dob    = formatDate(val("inp-dob"));
+        var cls    = val("inp-class");
+
+        var t1days    = parseInt(val("inp-t1days")) || 0;
+        var t1present = parseInt(val("inp-t1present")) || 0;
+        var t2days    = parseInt(val("inp-t2days")) || 0;
+        var t2present = parseInt(val("inp-t2present")) || 0;
+        var t1pct = t1days>0 ? ((t1present/t1days)*100).toFixed(1) : "0.0";
+        var t2pct = t2days>0 ? ((t2present/t2days)*100).toFixed(1) : "0.0";
+
+        // Build marks rows
+        var rowsHTML = "";
+        var grandTotal = 0;
+        var maxPerSubject = 20 + 20 + 50 + 20 + 20 + 50; // 180
+        var grandMax = subjects.length * maxPerSubject;
+
+        subjects.forEach(function(subj, idx){
+          var ut1   = getMarks(subj.id, "ut1");
+          var ut2   = getMarks(subj.id, "ut2");
+          var term1 = getMarks(subj.id, "term1");
+          var ut3   = getMarks(subj.id, "ut3");
+          var ut4   = getMarks(subj.id, "ut4");
+          var term2 = getMarks(subj.id, "term2");
+          var t1sum = ut1 + ut2 + term1;
+          var t2sum = ut3 + ut4 + term2;
+          var total = t1sum + t2sum;
+          var pct   = (total / maxPerSubject) * 100;
+          var grade = getGrade(pct);
+          grandTotal += total;
+
+          rowsHTML +=
+            '<tr>' +
+              '<td class="subject-name-cell">' + esc(subj.name) + '</td>' +
+              '<td>' + ut1 + '</td>' +
+              '<td>' + ut2 + '</td>' +
+              '<td>' + term1 + '</td>' +
+              '<td style="font-weight:600">' + t1sum + '</td>' +
+              '<td>' + ut3 + '</td>' +
+              '<td>' + ut4 + '</td>' +
+              '<td>' + term2 + '</td>' +
+              '<td style="font-weight:600">' + t2sum + '</td>' +
+              '<td style="font-weight:700;color:' + grade.c + '">' + grade.g + '</td>' +
+            '</tr>';
+        });
+
+        var overallPct = grandMax > 0 ? ((grandTotal / grandMax) * 100) : 0;
+        var overall = getGrade(overallPct);
+
+        // Grand total row
+        rowsHTML +=
+          '<tr class="total-row">' +
+            '<td style="text-align:right;font-weight:700;" colspan="3">Grand Total</td>' +
+            '<td>' + grandTotal + ' / ' + grandMax + '</td>' +
+            '<td colspan="3" style="font-weight:700">' + overallPct.toFixed(1) + '%</td>' +
+            '<td colspan="3" style="font-weight:800;color:' + overall.c + ';font-size:14px">' + overall.g + '</td>' +
+          '</tr>';
+
+        var html =
+          /* Header */
+          '<div class="rc-header">' +
+            '<div style="width:80px"></div>' + // Spacer to balance the logo on the right
+            '<div class="rc-header-text">' +
+              '<div class="rc-marathi">कै. बापूराव पाटील दुधडकर शिक्षण प्रसारक मंडळ, दुधड ता. हिमायतनगर संचलित</div>' +
+              '<div class="rc-school">OXFORD ENGLISH SCHOOL</div>' +
+              '<div class="rc-session">Sonari Phata, Dudhad Road, Dudhad</div>' +
+              '<div class="rc-session">REPORT CARD (2025–2026)</div>' +
+            '</div>' +
+            '<img src="logo.png" class="rc-logo" alt="Logo">' +
+          '</div>' +
+
+          /* Student Info */
+          '<div class="rc-info">' +
+            '<div class="rc-info-cols">' +
+              '<p><b>Name:</b> ' + esc(name) + '</p>' +
+              '<p><b>Roll No:</b> ' + esc(roll) + '</p>' +
+              '<p><b>Class:</b> ' + esc(cls) + '</p>' +
+              '<p><b>Admission No:</b> ' + esc(adm) + '</p>' +
+              '<p><b>Father:</b> ' + esc(father) + '</p>' +
+              '<p><b>DOB:</b> ' + dob + '</p>' +
+              '<p><b>Mother:</b> ' + esc(mother) + '</p>' +
+            '</div>' +
+            (photoSrc ? '<img src="' + photoSrc + '" class="rc-photo" alt="Photo">' : '<div class="rc-photo" style="display:flex;align-items:center;justify-content:center;color:#999;font-size:11px;">Photo</div>') +
+          '</div>' +
+
+          /* Marks Table */
+          '<table class="rc-table">' +
+            '<tr>' +
+              '<th class="dark-green" rowspan="2">Subject</th>' +
+              '<th colspan="4" style="background:#2e7d32;border-color:#2e7d32">Term 1</th>' +
+              '<th class="blue" colspan="4">Term 2</th>' +
+              '<th class="orange" rowspan="2">Grade</th>' +
+            '</tr>' +
+            '<tr>' +
+              '<th style="background:#43a047;border-color:#43a047">UT1<br><small>(20)</small></th>' +
+              '<th style="background:#43a047;border-color:#43a047">UT2<br><small>(20)</small></th>' +
+              '<th style="background:#43a047;border-color:#43a047">Term1<br><small>(50)</small></th>' +
+              '<th style="background:#43a047;border-color:#43a047">Total<br><small>(90)</small></th>' +
+              '<th class="blue">UT3<br><small>(20)</small></th>' +
+              '<th class="blue">UT4<br><small>(20)</small></th>' +
+              '<th class="blue">Term2<br><small>(50)</small></th>' +
+              '<th class="blue">Total<br><small>(90)</small></th>' +
+            '</tr>' +
+            rowsHTML +
+          '</table>' +
+
+          /* Attendance Table */
+          '<table class="rc-att-table">' +
+            '<tr>' +
+              '<th>Exam</th>' +
+              '<th>Working Days</th>' +
+              '<th>Present</th>' +
+              '<th>Attendance %</th>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="font-weight:600">Term 1</td>' +
+              '<td>' + t1days + '</td>' +
+              '<td>' + t1present + '</td>' +
+              '<td style="font-weight:600">' + t1pct + '%</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="font-weight:600">Term 2</td>' +
+              '<td>' + t2days + '</td>' +
+              '<td>' + t2present + '</td>' +
+              '<td style="font-weight:600">' + t2pct + '%</td>' +
+            '</tr>' +
+          '</table>' +
+
+          /* Remarks */
+          '<p class="rc-remarks">Remarks: ' + getRemarks(overall.g) + '</p>' +
+
+          /* Grading Scale */
+            '<div class="grading-scale" style="margin-top:18px;">' +
+
+            '<div class="grading-title">GRADING SCALE</div>' +
+
+            '<table class="grading-table">' +
+                
+                '<tr class="grade-row">' +
+                '<td>A+</td>' +
+                '<td>A</td>' +
+                '<td>B+</td>' +
+                '<td>B</td>' +
+                '<td>C+</td>' +
+                '<td>C</td>' +
+                '<td>D</td>' +
+                '<td>F</td>' +
+                '</tr>' +
+
+                '<tr>' +
+                '<td>91-100</td>' +
+                '<td>81-90</td>' +
+                '<td>71-80</td>' +
+                '<td>61-70</td>' +
+                '<td>51-60</td>' +
+                '<td>41-50</td>' +
+                '<td>33-40</td>' +
+                '<td>0-32</td>' +
+                '</tr>' +
+
+            '</table>' +
+            '</div>' +
+          /* Signatures */
+          '<div class="rc-signatures">' +
+            '<div class="rc-sig"><div class="sig-line"></div><span>Parent</span></div>' +
+            '<div class="rc-sig"><div class="sig-line"></div><span>Class Teacher</span></div>' +
+            '<div class="rc-sig"><div class="sig-line"></div><span>Principal</span></div>' +
+          '</div>';
+
+        reportCard.innerHTML = html;
+        formSection.style.display = "none";
+        reportSection.style.display = "block";
+        window.scrollTo({ top:0, behavior:"smooth" });
+        toast("🎓 Report card generated!", "ok");
+      }
+
+      /* ===== BACK ===== */
+      btnBack.addEventListener("click", function(){
+        reportSection.style.display = "none";
+        formSection.style.display = "block";
+        window.scrollTo({ top:0, behavior:"smooth" });
+      });
+
+      /* ===== PRINT ===== */
+      btnPrint.addEventListener("click", function(){ window.print(); });
+
+      /* ===== RESET ===== */
+      btnReset.addEventListener("click", function(){
+        if(!confirm("Reset all data? This will clear everything.")) return;
+
+        subjects = [];
+        subjectCounter = 0;
+        renderSubjects();
+
+        var allInputs = formSection.querySelectorAll("input, select");
+        allInputs.forEach(function(inp){
+          if(inp.type === "date" || inp.type === "text" || inp.type === "number") inp.value = "";
+          if(inp.tagName === "SELECT") inp.selectedIndex = 0;
+        });
+
+        reportSection.style.display = "none";
+        formSection.style.display = "block";
+        reportCard.innerHTML = "";
+        window.scrollTo({ top:0, behavior:"smooth" });
+        toast("🔄 All data reset.", "info");
+      });
+
+    })();
+  </script>
+
+</body>
+</html>
